@@ -459,6 +459,55 @@ function testEvaluationError(expression, values, expectedError) {
     }
 }
 
+function generateTruthTable(expression) {
+    validateExpression(expression);
+
+    const variables = extractVariables(expression);
+    const combinations = generateCombinations(variables);
+    const truthTable = [];
+
+    for (const combination of combinations) {
+        const result = evaluateExpression(
+            expression,
+            combination
+        );
+
+        truthTable.push({
+            ...combination,
+            result: result
+        });
+    }
+
+    return truthTable;
+}
+
+function testRowCount(expression, expectedRows) {
+    const table = generateTruthTable(expression);
+
+    if (table.length === expectedRows) {
+        console.log(`PASS: "${expression}"`);
+    } else {
+        console.log(`FAIL: "${expression}"`);
+        console.log("Expected rows:", expectedRows);
+        console.log("Actual rows:", table.length);
+    }
+}
+
+
+function testTruthValues(expression, expected) {
+    const table = generateTruthTable(expression);
+
+    const actual = table.map(row => row.result);
+
+    if (JSON.stringify(actual) === JSON.stringify(expected)) {
+        console.log(`PASS: "${expression}"`);
+    } else {
+        console.log(`FAIL: "${expression}"`);
+        console.log("Expected:", expected);
+        console.log("Actual:", actual);
+    }
+}
+
 // Valid expressions
 testValidation("A", true);
 testValidation("A AND B", true);
@@ -700,3 +749,107 @@ testEvaluationError(
     { A: true, B: false },
     "Missing closing parenthesis."
 );
+
+// Test truth table generation
+
+console.table(generateTruthTable("NOT A"));
+
+console.table(generateTruthTable("A AND B"));
+
+console.table(generateTruthTable("A OR B"));
+
+console.table(
+    generateTruthTable("(A AND B) OR NOT C")
+);
+
+console.table(
+    generateTruthTable("(A AND B) OR A")
+);
+
+
+testRowCount("A", 2);
+
+testRowCount("A AND B", 4);
+
+testRowCount("(A AND B) OR NOT C", 8);
+
+testRowCount("A AND B OR C AND D", 16);
+
+testRowCount("A OR B OR C OR D OR E", 32);
+
+testRowCount("A AND A", 2);
+
+testRowCount("(A AND B) OR A", 4);
+
+testTruthValues(
+    "NOT A",
+    [true, false]
+);
+
+testTruthValues(
+    "A AND B",
+    [false, false, false, true]
+);
+
+testTruthValues(
+    "A OR B",
+    [false, true, true, true]
+);
+
+testTruthValues(
+    "(A AND B) OR NOT C",
+    [true, false, true, false, true, false, true, true]
+);
+
+testTruthValues(
+    "(A AND B) OR A",
+    [false, false, true, true]
+);
+
+testTruthValues(
+    "NOT NOT A",
+    [false, true]
+);
+testTruthValues(
+    "A OR B AND C",
+    [false, false, false, true, true, true, true, true]
+);
+
+testTruthValues(
+    "(A OR B) AND C",
+    [false, false, false, true, false, true, false, true]
+);
+
+// Tautology
+testTruthValues(
+    "A OR NOT A",
+    [true, true]
+);
+
+// Contradiction
+testTruthValues(
+    "A AND NOT A",
+    [false, false]
+);
+
+const table = generateTruthTable("(A AND B) OR A");
+
+const assignments = table.map(({ result, ...variables }) =>
+    JSON.stringify(variables)
+);
+
+const uniqueAssignments = new Set(assignments);
+
+console.assert(
+    uniqueAssignments.size === table.length,
+    "Duplicate truth-value assignments detected"
+);
+
+try {
+    generateTruthTable("A AND AND B");
+
+    console.log("FAIL: Invalid expression accepted");
+} catch (error) {
+    console.log("PASS: Invalid expression rejected");
+    console.log(error.message);
+}
