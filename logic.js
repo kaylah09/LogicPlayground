@@ -48,7 +48,19 @@ function generateCombinations(variables) {
 
     return combinations;
 }
+function extractVariables(expression) {
+    const operators = ["AND", "OR", "NOT"];
 
+    const tokens = expression.toUpperCase().match(/[A-Z]+/g) || [];
+
+    const variables = tokens.filter(
+        token => !operators.includes(token)
+    );
+
+    const uniqueVariables = [...new Set(variables)];
+
+    return uniqueVariables;
+}
 
 // Test truth-value combinations
 
@@ -88,4 +100,52 @@ console.assert(
 console.assert(
     generateCombinations(["A", "B", "C"]).length === 8,
     "Distinct variables test failed"
+);
+
+// Test extracting distinct variables
+
+// Basic logical expression
+console.log(extractVariables("(A AND B) OR NOT C"));
+
+// Repeated variables
+console.log(extractVariables("(A AND B) OR A"));
+
+// Nested parentheses
+console.log(extractVariables("((A OR B) AND (NOT C OR D))"));
+
+// Lowercase input
+console.log(extractVariables("a and b or not c"));
+
+// Single variable
+console.log(extractVariables("NOT A"));
+
+// Empty expression
+console.log(extractVariables(""));
+
+// Multi-letter variable names
+console.log(extractVariables("RAIN AND NOT CLOUDY"));
+
+// Automated tests for extracting variables
+
+console.assert(
+    JSON.stringify(extractVariables("(A AND B) OR NOT C"))
+    === JSON.stringify(["A", "B", "C"]),
+    "Basic expression test failed"
+);
+
+console.assert(
+    JSON.stringify(extractVariables("A AND B OR A"))
+    === JSON.stringify(["A", "B"]),
+    "Repeated variable test failed"
+);
+
+console.assert(
+    JSON.stringify(extractVariables("a and not b"))
+    === JSON.stringify(["A", "B"]),
+    "Lowercase expression test failed"
+);
+
+console.assert(
+    extractVariables("").length === 0,
+    "Empty expression test failed"
 );
