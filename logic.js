@@ -61,6 +61,20 @@ function extractVariables(expression) {
 
     return uniqueVariables;
 }
+function tokenize(expression) {
+    const tokens = expression.toUpperCase().match(/[A-Z]+|\(|\)|\S/g) || [];
+
+    for (const token of tokens) {
+        if (!/^[A-Z]+$/.test(token) &&
+            token !== "(" &&
+            token !== ")") {
+
+            throw new Error(`Invalid character: ${token}`);
+        }
+    }
+
+    return tokens;
+}
 
 // Test truth-value combinations
 
@@ -148,4 +162,38 @@ console.assert(
 console.assert(
     extractVariables("").length === 0,
     "Empty expression test failed"
+);
+
+// Test tokenization
+console.log(tokenize("A AND B"));
+console.log(tokenize("(A AND B) OR NOT C"));
+console.log(tokenize("A AND B OR A"));
+console.log(tokenize("((A OR B) AND NOT C)"));
+console.log(tokenize("  a   and   not b  "));
+console.log(tokenize(""));
+
+// Test invalid characters
+try {
+    console.log(tokenize("A AND @B"));
+} catch (error) {
+    console.log(error.message);
+}
+
+try {
+    console.log(tokenize("A + B"));
+} catch (error) {
+    console.log(error.message);
+}
+
+let errorDetected = false;
+
+try {
+    tokenize("A AND @B");
+} catch (error) {
+    errorDetected = error.message === "Invalid character: @";
+}
+
+console.assert(
+    errorDetected,
+    "Invalid character test failed"
 );
