@@ -76,6 +76,72 @@ function tokenize(expression) {
     return tokens;
 }
 
+function validateExpression(expression) {
+    const tokens = tokenize(expression);
+
+    if (tokens.length === 0) {
+        throw new Error("Expression cannot be empty.");
+    }
+
+    let expectOperand = true;
+    let parenthesisCount = 0;
+
+    for (const token of tokens) {
+
+        if (token === "(") {
+            if (!expectOperand) {
+                throw new Error("Unexpected opening parenthesis.");
+            }
+
+            parenthesisCount++;
+        }
+
+        else if (token === ")") {
+            if (parenthesisCount === 0) {
+                throw new Error("Unmatched closing parenthesis.");
+            }
+
+            if (expectOperand) {
+                throw new Error("Missing operand before closing parenthesis.");
+            }
+
+            parenthesisCount--;
+        }
+
+        else if (token === "AND" || token === "OR") {
+            if (expectOperand) {
+                throw new Error(`Unexpected operator: ${token}`);
+            }
+
+            expectOperand = true;
+        }
+
+        else if (token === "NOT") {
+            if (!expectOperand) {
+                throw new Error("Unexpected NOT operator.");
+            }
+        }
+
+        else {
+            if (!expectOperand) {
+                throw new Error(`Missing operator before ${token}`);
+            }
+
+            expectOperand = false;
+        }
+    }
+
+    if (parenthesisCount !== 0) {
+        throw new Error("Missing closing parenthesis.");
+    }
+
+    if (expectOperand) {
+        throw new Error("Expression is missing an operand.");
+    }
+
+    return true;
+}
+
 // Test truth-value combinations
 
 console.log("One variable:");
@@ -197,3 +263,58 @@ console.assert(
     errorDetected,
     "Invalid character test failed"
 );
+
+// Test valid expressions
+console.log(validateExpression("A"));
+console.log(validateExpression("A AND B"));
+console.log(validateExpression("(A AND B) OR NOT C"));
+console.log(validateExpression("NOT NOT A"));
+console.log(validateExpression("NOT (A OR B)"));
+console.log(validateExpression("((A OR B) AND C)"));
+console.log(validateExpression("a and not b"));
+
+// Test invalid expression
+try {
+    console.log(validateExpression("A AND AND B"));
+} catch (error) {
+    console.log(error.message);
+}
+
+function testValidation(expression, expected) {
+    let actual;
+
+    try {
+        actual = validateExpression(expression);
+    } catch (error) {
+        actual = false;
+    }
+
+    if (actual === expected) {
+        console.log(`PASS: "${expression}"`);
+    } else {
+        console.log(`FAIL: "${expression}"`);
+    }
+}
+
+// Valid expressions
+testValidation("A", true);
+testValidation("A AND B", true);
+testValidation("(A AND B) OR NOT C", true);
+testValidation("NOT NOT A", true);
+testValidation("NOT (A OR B)", true);
+testValidation("((A OR B) AND C)", true);
+
+// Invalid expressions
+testValidation("A AND AND B", false);
+testValidation("OR A", false);
+testValidation("A AND", false);
+testValidation("(A OR B", false);
+testValidation("A OR B)", false);
+testValidation("()", false);
+testValidation("(A AND)", false);
+testValidation("A B", false);
+testValidation("A NOT B", false);
+testValidation("A(B OR C)", false);
+testValidation("NOT", false);
+testValidation("", false);
+testValidation("A @ B", false);
