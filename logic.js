@@ -224,6 +224,56 @@ function testPrecedence(expression, expected) {
         console.log("Actual:", actual);
     }
 }
+
+function evaluateExpression(expression, values) {
+    const postfix = infixToPostfix(expression);
+    const operandStack = [];
+
+    for (const token of postfix) {
+
+        if (token === "NOT") {
+            const a = operandStack.pop();
+
+            operandStack.push(NOT(a));
+        }
+
+        else if (token === "AND") {
+            const b = operandStack.pop();
+            const a = operandStack.pop();
+
+            operandStack.push(AND(a, b));
+        }
+
+        else if (token === "OR") {
+            const b = operandStack.pop();
+            const a = operandStack.pop();
+
+            operandStack.push(OR(a, b));
+        }
+
+        else {
+            if (!Object.hasOwn(values, token)) {
+                throw new Error(
+                    `Missing truth value for ${token}`
+                );
+            }
+
+            if (typeof values[token] !== "boolean") {
+                throw new Error(
+                    `Invalid truth value for ${token}`
+                );
+            }
+
+            operandStack.push(values[token]);
+        }
+    }
+
+    if (operandStack.length !== 1) {
+        throw new Error("Invalid expression evaluation.");
+    }
+
+    return operandStack.pop();
+}
 // Test truth-value combinations
 
 console.log("One variable:");
@@ -378,6 +428,37 @@ function testValidation(expression, expected) {
     }
 }
 
+function testEvaluation(expression, values, expected) {
+    try {
+        const actual = evaluateExpression(expression, values);
+
+        if (actual === expected) {
+            console.log(`PASS: "${expression}"`);
+        } else {
+            console.log(`FAIL: "${expression}"`);
+            console.log("Expected:", expected);
+            console.log("Actual:", actual);
+        }
+    } catch (error) {
+        console.log(`FAIL: "${expression}"`);
+        console.log(error.message);
+    }
+}
+
+function testEvaluationError(expression, values, expectedError) {
+    try {
+        evaluateExpression(expression, values);
+
+        console.log("FAIL: Expected an error");
+    } catch (error) {
+        if (error.message === expectedError) {
+            console.log(`PASS: ${error.message}`);
+        } else {
+            console.log(`FAIL: ${error.message}`);
+        }
+    }
+}
+
 // Valid expressions
 testValidation("A", true);
 testValidation("A AND B", true);
@@ -473,3 +554,149 @@ try {
     console.log("PASS: Invalid expression rejected");
     console.log(error.message);
 }
+
+// Test expression evaluation
+
+console.log(evaluateExpression("A AND B", {
+    A: true,
+    B: false
+}));
+
+console.log(evaluateExpression("A OR B", {
+    A: true,
+    B: false
+}));
+
+console.log(evaluateExpression("NOT A", {
+    A: false
+}));
+
+console.log(evaluateExpression("(A AND B) OR NOT C", {
+    A: true,
+    B: false,
+    C: false
+}));
+
+console.log(evaluateExpression("A OR B AND C", {
+    A: true,
+    B: false,
+    C: false
+}));
+
+console.log(evaluateExpression("(A OR B) AND C", {
+    A: true,
+    B: false,
+    C: false
+}));
+
+console.log(evaluateExpression("NOT NOT A", {
+    A: true
+}));
+
+console.log(evaluateExpression("(A AND B) OR A", {
+    A: true,
+    B: false
+}));
+
+testEvaluation(
+    "A AND B",
+    { A: true, B: false },
+    false
+);
+
+testEvaluation(
+    "A OR B",
+    { A: true, B: false },
+    true
+);
+
+testEvaluation(
+    "NOT A",
+    { A: false },
+    true
+);
+
+testEvaluation(
+    "(A AND B) OR NOT C",
+    { A: true, B: false, C: false },
+    true
+);
+
+testEvaluation(
+    "A OR B AND C",
+    { A: true, B: false, C: false },
+    true
+);
+
+testEvaluation(
+    "(A OR B) AND C",
+    { A: true, B: false, C: false },
+    false
+);
+
+testEvaluation(
+    "NOT NOT A",
+    { A: true },
+    true
+);
+
+testEvaluation(
+    "(A AND B) OR A",
+    { A: true, B: false },
+    true
+);
+
+testEvaluation(
+    "NOT (A OR B)",
+    { A: false, B: false },
+    true
+);
+
+testEvaluation(
+    "A",
+    { A: false },
+    false
+);
+
+
+// Tautology
+testEvaluation("A OR NOT A", { A: true }, true);
+testEvaluation("A OR NOT A", { A: false }, true);
+
+// Contradiction
+testEvaluation("A AND NOT A", { A: true }, false);
+testEvaluation("A AND NOT A", { A: false }, false);
+
+// Double negation
+testEvaluation("NOT NOT A", { A: true }, true);
+testEvaluation("NOT NOT A", { A: false }, false);
+
+// Idempotent laws
+testEvaluation("A AND A", { A: true }, true);
+testEvaluation("A AND A", { A: false }, false);
+testEvaluation("A OR A", { A: true }, true);
+testEvaluation("A OR A", { A: false }, false);
+
+testEvaluationError(
+    "A AND B",
+    { A: true },
+    "Missing truth value for B"
+);
+
+testEvaluationError(
+    "A AND B",
+    { A: true, B: "false" },
+    "Invalid truth value for B"
+);
+
+testEvaluationError(
+    "A AND AND B",
+    { A: true, B: false },
+    "Unexpected operator: AND"
+);
+
+testEvaluationError(
+    "(A OR B",
+    { A: true, B: false },
+    "Missing closing parenthesis."
+);
