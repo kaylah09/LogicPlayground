@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Logic Gate & Truth Table Playground</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Logic Gate & Truth Table Playground</h1>
+        <p>
+            Explore propositional logic, generate truth
+            tables, and evaluate logical expressions.
+        </p>
+    </header>
+
+    <main class="container">
+
+        <!-- Expression Input Section -->
+        <section id="expression-section">
+
+            <h2>Enter a Logical Expression</h2>
+
+            <form id="expression-form">
+
+                <label for="expression-input">
+                    Logical Expression
+                </label>
+
+                <input
+                    type="text"
+                    id="expression-input"
+                    placeholder="(A AND B) OR NOT C"
+                    autocomplete="off"
+                    aria-describedby="expression-help"
+                    required
+                >
+
+                <p id="expression-help">
+                    Supported operators: AND, OR, NOT,
+                    and parentheses.
+                </p>
+
+                <button type="submit" id="generate-button">
+                    Generate Truth Table
+                </button>
+
+            </form>
+
+            <p id="error-message" role="alert"></p>
+
+        </section>
+
+        <!-- Truth Table Section -->
+        <section id="truth-table-section">
+
+            <h2>Truth Table</h2>
+
+            <div class="table-information">
+
+                <p>
+                    Distinct Variables:
+                    <span id="variable-count">0</span>
+                </p>
+
+                <p>
+                    Total Combinations:
+                    <span id="row-count">0</span>
+                </p>
+
+            </div>
+
+            <div class="table-container">
+
+                <table id="truth-table">
+
+                    <caption>
+                        All possible truth-value assignments
+                    </caption>
+
+                    <thead id="table-head">
+                        <!-- Dynamic column headings -->
+                    </thead>
+
+                    <tbody id="table-body">
+                        <!-- Dynamic truth table rows -->
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- Interactive Evaluation Section -->
+        <section id="evaluation-section">
+
+            <h2>Interactive Evaluation</h2>
+
+            <p>
+                Toggle the truth values of the variables
+                to evaluate the logical expression.
+            </p>
+
+            <div id="variable-toggles">
+                <!-- Dynamic variable toggles -->
+            </div>
+
+            <div class="result-container">
+
+                <h3>Expression Result</h3>
+
+                <p id="expression-result" aria-live="polite">
+                    --
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>
+            Logic Gate & Truth Table Playground |
+            Discrete Mathematics
+        </p>
+    </footer>
+
+    <script src="logic.js"></script>
+    <script src="app.js"></script>
+
+</body>
+</html>
