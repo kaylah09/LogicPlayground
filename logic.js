@@ -141,7 +141,89 @@ function validateExpression(expression) {
 
     return true;
 }
+function getPrecedence(operator) {
+    switch (operator) {
+        case "NOT":
+            return 3;
 
+        case "AND":
+            return 2;
+
+        case "OR":
+            return 1;
+
+        default:
+            return 0;
+    }
+}
+function infixToPostfix(expression) {
+    validateExpression(expression);
+
+    const tokens = tokenize(expression);
+    const output = [];
+    const operatorStack = [];
+    const operators = ["AND", "OR", "NOT"];
+
+    for (const token of tokens) {
+
+        if (token === "(") {
+            operatorStack.push(token);
+        }
+
+        else if (token === ")") {
+            while (operatorStack.length > 0 &&
+                   operatorStack[operatorStack.length - 1] !== "(") {
+
+                output.push(operatorStack.pop());
+            }
+
+            operatorStack.pop();
+        }
+
+        else if (operators.includes(token)) {
+            while (
+                operatorStack.length > 0 &&
+                operatorStack[operatorStack.length - 1] !== "(" &&
+                (
+                    getPrecedence(operatorStack[operatorStack.length - 1])
+                    > getPrecedence(token) ||
+
+                    (
+                        getPrecedence(operatorStack[operatorStack.length - 1])
+                        === getPrecedence(token) &&
+                        token !== "NOT"
+                    )
+                )
+            ) {
+                output.push(operatorStack.pop());
+            }
+
+            operatorStack.push(token);
+        }
+
+        else {
+            output.push(token);
+        }
+    }
+
+    while (operatorStack.length > 0) {
+        output.push(operatorStack.pop());
+    }
+
+    return output;
+}
+
+function testPrecedence(expression, expected) {
+    const actual = infixToPostfix(expression);
+
+    if (JSON.stringify(actual) === JSON.stringify(expected)) {
+        console.log(`PASS: "${expression}"`);
+    } else {
+        console.log(`FAIL: "${expression}"`);
+        console.log("Expected:", expected);
+        console.log("Actual:", actual);
+    }
+}
 // Test truth-value combinations
 
 console.log("One variable:");
@@ -318,3 +400,76 @@ testValidation("A(B OR C)", false);
 testValidation("NOT", false);
 testValidation("", false);
 testValidation("A @ B", false);
+
+// Test operator precedence
+console.log(getPrecedence("NOT")); // 3
+console.log(getPrecedence("AND")); // 2
+console.log(getPrecedence("OR"));  // 1
+
+// Test infix-to-postfix conversion
+console.log(infixToPostfix("A OR B AND C"));
+console.log(infixToPostfix("NOT A AND B"));
+console.log(infixToPostfix("(A OR B) AND C"));
+console.log(infixToPostfix("NOT (A AND B)"));
+console.log(infixToPostfix("NOT NOT A"));
+console.log(infixToPostfix("A AND (B OR (NOT C AND D))"));
+console.log(infixToPostfix("A AND B AND C"));
+
+// Automated precedence tests
+testPrecedence(
+    "A OR B AND C",
+    ["A", "B", "C", "AND", "OR"]
+);
+
+testPrecedence(
+    "NOT A AND B",
+    ["A", "NOT", "B", "AND"]
+);
+
+testPrecedence(
+    "(A OR B) AND C",
+    ["A", "B", "OR", "C", "AND"]
+);
+
+testPrecedence(
+    "NOT (A AND B)",
+    ["A", "B", "AND", "NOT"]
+);
+
+testPrecedence(
+    "NOT NOT A",
+    ["A", "NOT", "NOT"]
+);
+
+testPrecedence(
+    "A AND (B OR (NOT C AND D))",
+    ["A", "B", "C", "NOT", "D", "AND", "OR", "AND"]
+);
+
+testPrecedence(
+    "A AND B AND C",
+    ["A", "B", "AND", "C", "AND"]
+);
+
+testPrecedence(
+    "(A AND B) OR NOT C",
+    ["A", "B", "AND", "C", "NOT", "OR"]
+);
+
+testPrecedence(
+    "A",
+    ["A"]
+);
+
+testPrecedence(
+    "a or not b",
+    ["A", "B", "NOT", "OR"]
+);
+
+try {
+    infixToPostfix("A AND AND B");
+    console.log("FAIL: Invalid expression was accepted");
+} catch (error) {
+    console.log("PASS: Invalid expression rejected");
+    console.log(error.message);
+}
